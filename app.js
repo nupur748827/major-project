@@ -24,17 +24,20 @@ const listingRouter = require("./routes/listing.js");
 const reviewRouter = require("./routes/review.js");
 const userRouter = require("./routes/user.js");
 
-main()
-.then(()=>{
-    console.log("connected to DB");
-}).catch(err=>{
-    console.log(err);
+async function main() {
+    try {
+        await mongoose.connect(dbUrl, {
+            serverSelectionTimeoutMS: 10000
+        });
+
+        console.log("MongoDB connected");
+    } catch (err) {
+        console.log("DB CONNECTION ERROR:", err);
+        process.exit(1);
+    }
 }
 
-);
-async function main(){
-    await mongoose.connect(dbUrl);
-}
+main();
 
 
 app.set("view engine","ejs");
