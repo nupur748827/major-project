@@ -49,62 +49,64 @@ module.exports.showListing = async (req, res) => {
 module.exports.createListing = async (req, res) => {
     try {
 
-        // 🔴 check login
         if (!req.user) {
             req.flash("error", "You must be logged in!");
             return res.redirect("/login");
         }
 
-        // 🔴 check file
         if (!req.file) {
             req.flash("error", "Image upload failed!");
             return res.redirect("/listings/new");
         }
 
-
         let url = req.file.path;
         let filename = req.file.filename;
 
-        // 🟢 create listing
         const newListing = new Listing(req.body.listing);
         newListing.owner = req.user._id;
         newListing.image = { url, filename };
-      
 
-
-        // 🌍 geocoding safe block
         let lat = 28.6139;
-let lng = 77.2090;
+        let lng = 77.2090;
 
-try {
-    let response = await axios.get(
-        "https://nominatim.openstreetmap.org/search",
-        {
-            params: {
-                q: req.body.listing.location + ", India",
-                format: "json",
-                limit: 1
-            },
-            headers: {
-                "User-Agent": "wanderlust-app (your@email.com)" // 🔥 VERY IMPORTANT
-            },
-            timeout: 5000
+        try {
+            let response = await axios.get(
+                "https://nominatim.openstreetmap.org/search",
+                {
+                    params: {
+                        q: req.body.listing.location + ", India",
+                        format: "json",
+                        limit: 1
+                    },
+                    headers: {
+                        "User-Agent": "wanderlust-app (your@email.com)"
+                    },
+                    timeout: 5000
+                }
+            );
+
+            if (response.data.length > 0) {
+                lat = parseFloat(response.data[0].lat);
+                lng = parseFloat(response.data[0].lon);
+            }
+        } catch (err) {
+            console.log("Geocoding FAILED:", err.message);
         }
-    );
 
-    console.log("GEO RESPONSE:", response.data);
+        newListing.lat = lat;
+        newListing.lng = lng;
 
-    if (response.data.length > 0) {
-        lat = parseFloat(response.data[0].lat);
-        lng = parseFloat(response.data[0].lon);
+        await newListing.save();
+
+        req.flash("success", "Listing created!");
+        return res.redirect("/listings");
+
+    } catch (err) {
+        console.log(err);
+        req.flash("error", "Something went wrong!");
+        res.redirect("/listings");
     }
-} catch (err) {
-    console.log("Geocoding FAILED on Render:", err.message);
-}
-
-// ✅ ALWAYS SET (never null)
-newListing.lat = lat;
-newListing.lng = lng;
+}; // ✅ IMPORTANT CLOSING BRACE
 
 // 🟢 EDIT FORM
 module.exports.renderEditForm = async (req, res) => {
@@ -150,4 +152,4 @@ module.exports.destroyListing = async (req, res) => {
 
     req.flash("success", "Listing Deleted!");
     res.redirect("/listings");
-};
+}
