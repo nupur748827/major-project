@@ -66,36 +66,41 @@ module.exports.createListing = async (req, res) => {
         newListing.owner = req.user._id;
         newListing.image = { url, filename };
 
-        let lat = 28.6139;
-        let lng = 77.2090;
+       let lat = null;
+       let lng = null;
 
-        try {
-            let response = await axios.get(
-                "https://nominatim.openstreetmap.org/search",
-                {
-                    params: {
-                        q: req.body.listing.location + ", India",
-                        format: "json",
-                        limit: 1
-                    },
-                    headers: {
-                        "User-Agent": "wanderlust-app (your@email.com)"
-                    },
-                    timeout: 5000
-                }
-            );
-
-            if (response.data.length > 0) {
-                lat = parseFloat(response.data[0].lat);
-                lng = parseFloat(response.data[0].lon);
+   try {
+    let response = await axios.get(
+        "https://nominatim.openstreetmap.org/search",
+        {
+            params: {
+                q: req.body.listing.location + ", India",
+                format: "json",
+                limit: 1
+            },
+            headers: {
+                "User-Agent": "wanderlust-app"
             }
-        } catch (err) {
-            console.log("Geocoding FAILED:", err.message);
         }
+    );
 
-        newListing.lat = lat;
-        newListing.lng = lng;
+    if (response.data.length > 0) {
+        lat = parseFloat(response.data[0].lat);
+        lng = parseFloat(response.data[0].lon);
+    }
 
+} catch (err) {
+    console.log("Geo error:", err.message);
+}
+
+// IMPORTANT: validate BEFORE saving
+if (!lat || !lng) {
+    req.flash("error", "Location not found. Try 'City, State, Country'");
+    return res.redirect("/listings/new");
+}
+
+newListing.lat = lat;
+newListing.lng = lng;
         await newListing.save();
 
         req.flash("success", "Listing created!");
