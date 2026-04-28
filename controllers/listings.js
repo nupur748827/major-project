@@ -66,25 +66,20 @@ module.exports.createListing = async (req, res) => {
         newListing.owner = req.user._id;
         newListing.image = { url, filename };
 
-       let lat = null;
-       let lng = null;
+      let lat = null;
+let lng = null;
 
-   try {
+try {
     let response = await axios.get(
-        "https://nominatim.openstreetmap.org/search",
+        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(req.body.listing.location)}&format=json`,
         {
-            params: {
-                q: req.body.listing.location + ", India",
-                format: "json",
-                limit: 1
-            },
             headers: {
                 "User-Agent": "wanderlust-app"
             }
         }
     );
 
-    if (response.data.length > 0) {
+    if (response.data && response.data.length > 0) {
         lat = parseFloat(response.data[0].lat);
         lng = parseFloat(response.data[0].lon);
     }
@@ -93,12 +88,7 @@ module.exports.createListing = async (req, res) => {
     console.log("Geo error:", err.message);
 }
 
-// IMPORTANT: validate BEFORE saving
-if (!lat || !lng) {
-    req.flash("error", "Location not found. Try 'City, State, Country'");
-    return res.redirect("/listings/new");
-}
-
+// IMPORTANT: DO NOT FORCE DELHI
 newListing.lat = lat;
 newListing.lng = lng;
         await newListing.save();
