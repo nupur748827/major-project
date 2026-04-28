@@ -61,8 +61,6 @@ module.exports.createListing = async (req, res) => {
             return res.redirect("/listings/new");
         }
 
-         console.log("BODY:", req.body);
-       console.log("FILE:", req.file);
 
         let url = req.file.path;
         let filename = req.file.filename;
@@ -75,42 +73,38 @@ module.exports.createListing = async (req, res) => {
 
 
         // 🌍 geocoding safe block
-        let lat = null;
-        let lng = null;
+        let lat = 28.6139;
+let lng = 77.2090;
 
-        try {
-            let response = await axios.get(
-                `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(req.body.listing.location)}&format=json`,
-                {
-                    headers: {
-                        "User-Agent": "wanderlust-app"
-                    },
-                    timeout: 5000
-                }
-            );
-
-            if (response.data?.length > 0) {
-                lat = parseFloat(response.data[0].lat);
-                lng = parseFloat(response.data[0].lon);
-            }
-        } catch (geoErr) {
-            console.log("Geocoding error:", geoErr.message);
+try {
+    let response = await axios.get(
+        "https://nominatim.openstreetmap.org/search",
+        {
+            params: {
+                q: req.body.listing.location + ", India",
+                format: "json",
+                limit: 1
+            },
+            headers: {
+                "User-Agent": "wanderlust-app (your@email.com)" // 🔥 VERY IMPORTANT
+            },
+            timeout: 5000
         }
+    );
 
-        newListing.lat = lat;
-        newListing.lng = lng;
+    console.log("GEO RESPONSE:", response.data);
 
-        await newListing.save();
-
-        req.flash("success", "New Listing Created!");
-        return res.redirect("/listings");
-
-    } catch (err) {
-        console.log("CREATE LISTING ERROR:", err);
-        req.flash("error", "Something went wrong!");
-        return res.redirect("/listings/new");
+    if (response.data.length > 0) {
+        lat = parseFloat(response.data[0].lat);
+        lng = parseFloat(response.data[0].lon);
     }
-};
+} catch (err) {
+    console.log("Geocoding FAILED on Render:", err.message);
+}
+
+// ✅ ALWAYS SET (never null)
+newListing.lat = lat;
+newListing.lng = lng;
 
 // 🟢 EDIT FORM
 module.exports.renderEditForm = async (req, res) => {

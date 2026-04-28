@@ -104,31 +104,36 @@
     <% } %> 
   </div>
   <div class="col-8 offset-3 mb-3">
-      <h5 class="text-center mt-3">Where you will be</h5>
+    <h5 class="text-center mt-3">Where you will be</h5>
 
-     <div style="display: flex; justify-content: center;">
-     <div id="map" style="height: 400px; width: 800px; border-radius: 10px;"></div>
+    <div style="display: flex; justify-content: center;">
+        <div id="map" style="height: 400px; width: 800px; border-radius: 10px;"></div>
+    </div>
 </div>
-</div>
-</div>
+
 <script>
-    const lat = <%= listing.lat %>;
-    const lng = <%= listing.lng %>;
+    const lat = <%= listing.lat ? listing.lat : "null" %>;
+    const lng = <%= listing.lng ? listing.lng : "null" %>;
 
-    if (lat && lng) {
+    console.log("LAT:", lat);
+    console.log("LNG:", lng);
+
+    if (lat !== "null" && lng !== "null") {
         const map = L.map('map').setView([lat, lng], 10);
 
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '© OpenStreetMap'
         }).addTo(map);
+
         const popupContent = `
             <b><%= listing.title %></b><br>
-           <%= listing.location %><br>
+            <%= listing.location %>
         `;
 
         L.marker([lat, lng]).addTo(map)
             .bindPopup(popupContent)
             .openPopup();
+    } else {
+        console.log("❌ lat/lng missing");
     }
 </script>
-</body>
