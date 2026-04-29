@@ -113,8 +113,8 @@
 
 <script>
     // ✅ correct way (no "null" string)
-    const lat = <%= listing.lat || null %>;
-    const lng = <%= listing.lng || null %>;
+   const lat = <%= JSON.stringify(listing.lat) %>;
+const lng = <%= JSON.stringify(listing.lng) %>;
 
     console.log("LAT:", lat);
     console.log("LNG:", lng);
