@@ -112,28 +112,36 @@
 </div>
 
 <script>
-    const lat = <%= listing.lat ? listing.lat : "null" %>;
-    const lng = <%= listing.lng ? listing.lng : "null" %>;
+    // ✅ correct way (no "null" string)
+    const lat = <%= listing.lat || null %>;
+    const lng = <%= listing.lng || null %>;
 
     console.log("LAT:", lat);
     console.log("LNG:", lng);
 
-    if (lat !== "null" && lng !== "null") {
+    // ✅ correct null check
+    if (lat !== null && lng !== null) {
+
         const map = L.map('map').setView([lat, lng], 10);
 
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '© OpenStreetMap'
         }).addTo(map);
 
+        // ✅ improved popup
         const popupContent = `
             <b><%= listing.title %></b><br>
-            <%= listing.location %>
+            📍 <%= listing.location %>, <%= listing.country %>
         `;
 
-        L.marker([lat, lng]).addTo(map)
+        L.marker([lat, lng])
+            .addTo(map)
             .bindPopup(popupContent)
             .openPopup();
+
     } else {
-        console.log("❌ lat/lng missing");
+        // ✅ clean fallback UI
+        document.getElementById("map").innerHTML =
+            "<p style='text-align:center;'>Location not available</p>";
     }
 </script>

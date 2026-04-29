@@ -46,6 +46,7 @@ module.exports.showListing = async (req, res) => {
 };
 
 // 🟢 CREATE (FULL SAFE VERSION)
+// 🟢 CREATE (FINAL STABLE VERSION)
 module.exports.createListing = async (req, res) => {
     try {
 
@@ -66,31 +67,51 @@ module.exports.createListing = async (req, res) => {
         newListing.owner = req.user._id;
         newListing.image = { url, filename };
 
-      let lat = null;
-let lng = null;
+        // 🔥 CLEAN GEO CODE START
+        let locationInput = req.body.listing.location.trim();
 
-try {
-    let response = await axios.get(
-        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(req.body.listing.location)}&format=json`,
-        {
-            headers: {
-                "User-Agent": "wanderlust-app"
-            }
+        if (!locationInput) {
+            req.flash("error", "Please enter a location");
+            return res.redirect("/listings/new");
         }
-    );
 
-    if (response.data && response.data.length > 0) {
-        lat = parseFloat(response.data[0].lat);
-        lng = parseFloat(response.data[0].lon);
-    }
+        let lat = null;
+        let lng = null;
 
-} catch (err) {
-    console.log("Geo error:", err.message);
-}
+        try {
+            let response = await axios.get(
+                "https://nominatim.openstreetmap.org/search",
+                {
+                    params: {
+                        q: locationInput + ", India", // important
+                        format: "json",
+                        limit: 1
+                    },
+                    headers: {
+                        "User-Agent": "wanderlust-app"
+                    }
+                }
+            );
 
-// IMPORTANT: DO NOT FORCE DELHI
-newListing.lat = lat;
-newListing.lng = lng;
+            if (response.data.length > 0) {
+                lat = parseFloat(response.data[0].lat);
+                lng = parseFloat(response.data[0].lon);
+            } else {
+                req.flash("error", "Location not found. Enter a valid city.");
+                return res.redirect("/listings/new");
+            }
+
+        } catch (err) {
+            console.log("Geo error:", err.message);
+            req.flash("error", "Location service failed.");
+            return res.redirect("/listings/new");
+        }
+
+        // save coordinates
+        newListing.lat = lat;
+        newListing.lng = lng;
+        // 🔥 CLEAN GEO CODE END
+
         await newListing.save();
 
         req.flash("success", "Listing created!");
@@ -101,7 +122,7 @@ newListing.lng = lng;
         req.flash("error", "Something went wrong!");
         res.redirect("/listings");
     }
-}; // ✅ IMPORTANT CLOSING BRACE
+};
 
 // 🟢 EDIT FORM
 module.exports.renderEditForm = async (req, res) => {
